@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sober Game</title>
+
+<style>
+body {
+    font-family: -apple-system;
+    background: #0f0f0f;
+    color: white;
+    margin: 0;
+    text-align: center;
+}
+
+.header {
+    font-size: 22px;
+    margin: 20px;
+}
+
+.card {
+    background: #1c1c1e;
+    margin: 10px;
+    padding: 15px;
+    border-radius: 15px;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    border: none;
+    background: #30d158;
+    color: white;
+    font-size: 16px;
+    margin-top: 10px;
+}
+
+input {
+    width: 100%;
+    padding: 10px;
+    margin-top: 10px;
+    border-radius: 10px;
+    border: none;
+}
+
+.badge {
+    display: inline-block;
+    padding: 8px 12px;
+    margin: 5px;
+    border-radius: 12px;
+    background: #2c2c2e;
+    font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header" id="counter">Level 1 | 0 дней | XP: 0</div>
+
+<div class="card">
+    <input id="note" placeholder="Комментарий...">
+    <button onclick="addDay()">Отметить день</button>
+</div>
+
+<div class="card">
+    <div style="background:#2c2c2e;height:10px;border-radius:10px;">
+        <div id="bar" style="height:10px;width:0%;background:#30d158;border-radius:10px;"></div>
+    </div>
+</div>
+
+<div class="card">
+    <button onclick="relapse()" style="background:#ff453a;">💔 Срыв</button>
+</div>
+
+<div class="card">
+    <h3>🏆 Достижения</h3>
+    <div id="badges"></div>
+</div>
+
+<script>
+let entries = JSON.parse(localStorage.getItem("entries") || "[]");
+
+function save() {
+    localStorage.setItem("entries", JSON.stringify(entries));
+}
+
+function addDay() {
+    let today = new Date().toDateString();
+
+    if (entries.find(e => e.date === today)) {
+        alert("Уже отмечено");
+        return;
+    }
+
+    let note = document.getElementById("note").value;
+
+    entries.push({ date: today, note });
+    save();
+    render();
+}
+
+function getXP() {
+    return entries.length * 10;
+}
+
+function getLevel() {
+    return Math.floor(getXP() / 100) + 1;
+}
+
+function getProgress() {
+    return getXP() % 100;
+}
+
+function getStreak() {
+    if (entries.length === 0) return 0;
+
+    let sorted = entries.map(e => new Date(e.date)).sort((a,b)=>b-a);
+
+    let streak = 1;
+
+    for (let i=0;i<sorted.length-1;i++){
+        let diff = (sorted[i]-sorted[i+1])/(1000*60*60*24);
+        if(diff===1){ streak++; } else { break; }
+    }
+
+    return streak;
+}
+
+function relapse() {
+    if(!confirm("Срыв? streak сбросится")) return;
+
+    entries.push({
+        date: new Date().toDateString(),
+        note: "💔 Срыв"
+    });
+
+    save();
+    render();
+}
+
+function renderBadges() {
+    let xp = getXP();
+    let el = document.getElementById("badges");
+    el.innerHTML = "";
+
+    let badges = [
+        {xp:10,name:"🚀 Старт"},
+        {xp:50,name:"⚡ Включился"},
+        {xp:100,name:"🔥 Неделя"},
+        {xp:300,name:"💪 Сила"},
+        {xp:600,name:"👑 Легенда"}
+    ];
+
+    badges.forEach(b=>{
+        el.innerHTML += xp>=b.xp ?
+        `<div class="badge">✅ ${b.name}</div>` :
+        `<div class="badge">🔒 ${b.name}</div>`;
+    });
+}
+
+function render() {
+    document.getElementById("counter").innerText =
+        `⭐ Level ${getLevel()} | 🔥 ${getStreak()} дней | XP ${getXP()}`;
+
+    renderBadges();
+
+    document.getElementById("bar").style.width = getProgress()+"%";
+}
+
+render();
+</script>
+
+</body>
+</html>
